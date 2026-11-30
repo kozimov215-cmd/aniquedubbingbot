@@ -1,0 +1,35 @@
+BEGIN;
+LOCK TABLE episodes IN ACCESS EXCLUSIVE MODE;
+CREATE TABLE IF NOT EXISTS episode_duplicates_backup (LIKE episodes INCLUDING DEFAULTS);
+INSERT INTO episode_duplicates_backup(id,anime_id,season,episode,title,file_id,created_at) SELECT e.id,e.anime_id,e.season,e.episode,e.title,e.file_id,e.created_at FROM episodes e WHERE id NOT IN (SELECT min(id) FROM episodes GROUP BY anime_id,season,episode) AND NOT EXISTS (SELECT 1 FROM episode_duplicates_backup b WHERE b.id=e.id);
+UPDATE progress p SET episode_id=k.keep FROM (SELECT e.id,min(e.id) OVER (PARTITION BY anime_id,season,episode) AS keep FROM episodes e) k WHERE p.episode_id=k.id AND k.id<>k.keep;
+DELETE FROM episodes WHERE id NOT IN (SELECT min(id) FROM episodes GROUP BY anime_id,season,episode);
+CREATE UNIQUE INDEX IF NOT EXISTS episodes_anime_season_episode ON episodes(anime_id,season,episode);
+ALTER TABLE episodes ADD COLUMN IF NOT EXISTS archive_chat_id text;
+ALTER TABLE episodes ADD COLUMN IF NOT EXISTS archive_message_id bigint;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen timestamptz DEFAULT now();
+CREATE TABLE IF NOT EXISTS bot_states(user_id bigint PRIMARY KEY, state jsonb NOT NULL, updated_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS bot_admins(user_id bigint PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS referrals(user_id bigint PRIMARY KEY REFERENCES users(user_id), referrer_id bigint REFERENCES users(user_id), CHECK(user_id<>referrer_id));
+CREATE TABLE IF NOT EXISTS daily_activity(user_id bigint NOT NULL, day date NOT NULL, PRIMARY KEY(user_id,day));
+CREATE TABLE IF NOT EXISTS episode_views(id bigserial PRIMARY KEY, episode_id bigint REFERENCES episodes(id) ON DELETE CASCADE, user_id bigint, created_at timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS episode_views_episode_idx ON episode_views(episode_id);
+CREATE TABLE IF NOT EXISTS jobs(id bigserial PRIMARY KEY, owner_id bigint NOT NULL, kind text NOT NULL CHECK(kind IN ('post','broadcast')), run_at timestamptz NOT NULL, source_chat text NOT NULL, source_message bigint NOT NULL, status text NOT NULL DEFAULT 'pending', last_error text);
+CREATE TABLE IF NOT EXISTS job_deliveries(job_id bigint REFERENCES jobs(id) ON DELETE CASCADE, chat_id bigint, status text NOT NULL DEFAULT 'pending', PRIMARY KEY(job_id,chat_id));
+CREATE TABLE IF NOT EXISTS error_alerts(fingerprint text PRIMARY KEY, sent_at timestamptz NOT NULL);
+CREATE OR REPLACE FUNCTION claim_error(p_fingerprint text) RETURNS boolean LANGUAGE sql AS $$
+WITH claimed AS (INSERT INTO error_alerts VALUES(p_fingerprint,now()) ON CONFLICT(fingerprint) DO UPDATE SET sent_at=now() WHERE error_alerts.sent_at < now()-interval '10 minutes' RETURNING 1) SELECT EXISTS(SELECT 1 FROM claimed)
+$$;
+REVOKE ALL ON FUNCTION claim_error(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION claim_error(text) TO service_role;
+ALTER TABLE episode_duplicates_backup ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bot_states ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bot_admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE referrals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_activity ENABLE ROW LEVEL SECURITY;
+ALTER TABLE episode_views ENABLE ROW LEVEL SECURITY;
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE job_deliveries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE error_alerts ENABLE ROW LEVEL SECURITY;
+COMMIT;

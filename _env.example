@@ -1,25 +1,20 @@
 BOT_TOKEN=123456789:YOUR_BOT_TOKEN
-# Bosh adminlar (vergul bilan). Boshqa adminlarni bot ichidan qo'shasiz: /admin -> 👮 Adminlar
+# Asosiy adminlar (bot ichidan olib tashlanmaydi)
 ADMIN_IDS=123456789
-# Majburiy obuna kanali, masalan: @anique_dubbing (bot kanalda admin bo'lishi kerak).
-# Qo'shimcha kanallarni bot ichidan qo'shasiz: /admin -> 🔗 Majburiy kanallar
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVER_SERVICE_ROLE_KEY
+# Eski bitta kanal sozlamasi ham ishlaydi
 REQUIRED_CHANNEL=
 CHANNEL_URL=https://t.me/anique_dubbing
-# Avto-post yuboriladigan kanal (@username yoki -100... ID). Bo'sh qoldirsangiz REQUIRED_CHANNEL ishlatiladi.
+# JSON. Xususiy kanal uchun haqiqiy invite URL kiriting. Bot barcha kanallarda admin.
+REQUIRED_CHANNELS=[]
+# REQUIRED_CHANNELS=[{"id":"@kanal1","url":"https://t.me/kanal1"},{"id":"-1001234567890","url":"https://t.me/+INVITE"}]
 POST_CHANNEL=
-# Yopiq arxiv kanal ID si (-100...). Videolar shu yerda saqlanadi. Bot u yerda admin bo'lishi shart.
+# Bot admin bo‘lgan yopiq arxiv kanal. Xabarlarni o‘chirmang.
 ARCHIVE_CHANNEL=
-# Supabase: Project Settings -> API
-SUPABASE_URL=https://xxxxxxxx.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=eyJ...service_role_kaliti
-
-# ---- Ixtiyoriy ----
-# 1 bo'lsa webhook rejimi (Render'da RENDER_EXTERNAL_URL avtomatik olinadi). Bo'sh bo'lsa polling.
-USE_WEBHOOK=
-# WEBHOOK_URL=https://sizning-bot.onrender.com
-# Vaqt zonasi, soat (Toshkent = 5)
-TZ_OFFSET=5
-# Avtomatik zaxira nusxa necha kunda bir (0 = o'chiq)
-BACKUP_DAYS=7
-# Bitta foydalanuvchidan 10 soniyada qabul qilinadigan so'rovlar soni
-RATE_LIMIT=20
+PROTECT_CONTENT=true
+# polling yoki webhook; ikkalasini bir paytda ishga tushirmang
+BOT_MODE=polling
+WEBHOOK_URL=https://YOUR-SERVICE.onrender.com/telegram
+WEBHOOK_SECRET=CHANGE_TO_RANDOM_32_CHARACTER_SECRET
+PORT=3000

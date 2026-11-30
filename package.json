@@ -10,12 +10,16 @@
   "scripts": {
     "start": "node bot.js",
     "dev": "node --watch bot.js",
-    "test": "node --import ./test/register.mjs --test --test-concurrency=1 --test-timeout=10000 test/unit.test.mjs test/bot.test.mjs"
+    "test": "node --test",
+    "check": "node --check bot.js && node --check features.js && node --check db.js"
   },
   "dependencies": {
-    "@grammyjs/auto-retry": "^2.0.2",
     "@grammyjs/runner": "^2.0.3",
     "@supabase/supabase-js": "^2.118.0",
-    "grammy": "^1.30.0"
+    "grammy": "^1.30.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
   }
 }
