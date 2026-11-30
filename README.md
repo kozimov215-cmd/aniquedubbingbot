@@ -1,4 +1,18 @@
-# Anique Dubbing v3
+# v3.1 tezlik tuzatishi
+
+v3 o‘rnatilgan bo‘lsa yangi SQL kerak emas: kodni almashtiring, `npm ci --omit=dev`, restart. v2 dan o‘tishda quyidagi migratsiya qadamlarini bajaring.
+
+- Har bosishda adminlar, foydalanuvchi, faollik va holat uchun ketma-ket so‘rovlar olib tashlandi.
+- Admin ro‘yxati 30 soniya keshlanadi; bot ichida o‘zgartirilganda darhol yangilanadi. Bazadan qo‘lda o‘zgartirilsa 30 soniyagacha kechikishi mumkin.
+- Foydalanuvchi faolligi daqiqada bir, kun almashganda darhol yoziladi. Oxirgi faollik vaqti aniqligi 1 daqiqa.
+- Jarayon holati 5 daqiqa keshlanadi, faqat o‘zgarganda bazaga yoziladi. Restartdan keyin bazadan qayta olinadi; o‘chirish tasdiqlari saqlanadi.
+- Keshlarda ko‘pi bilan 5000 foydalanuvchi; bir foydalanuvchining parallel yangilanishlari tartib bilan bajariladi. Bitta replica talabi saqlanadi.
+- Anime sahifasi mustaqil ma’lumotlarni parallel oladi. Qismlar soni uchun butun video ro‘yxati yuklanmaydi.
+- Testda faol kesh bilan ketma-ket ikki oddiy tugma bosilishi umumiy middleware uchun 0 ta DB so‘rovi qilishi tekshirildi. Sahifaning o‘z ma’lumot so‘rovlari bundan alohida.
+
+Bu koddagi ortiqcha kutishlarni kamaytiradi; haqiqiy server/Telegram tarmoq kechikishlari bu muhitda o‘lchanmagan.
+
+# Anique Dubbing v3.1
 
 Node.js + grammY + Supabase Telegram anime katalogi. Interfeys o‘zbekcha.
 

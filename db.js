@@ -208,3 +208,8 @@ export async function avgRating(aid) {
   const sum = rows.reduce((s, r) => s + r.rating, 0);
   return { avg: Math.round((sum / rows.length) * 10) / 10, count: rows.length };
 }
+// Detail screen needs only the count, not every episode's file metadata.
+export async function countEpisodes(aid){
+  const result=await supabase.from('episodes').select('id',{count:'exact',head:true}).eq('anime_id',aid);
+  check(result);return result.count??0;
+}

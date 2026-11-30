@@ -234,8 +234,9 @@ function episodeNav(eps, ep) {
   return kb.text("📺 Qismlar", `eps:${ep.anime_id}`).text("🎬 Anime", `anime:${ep.anime_id}`);
 }
 async function detailKeyboard(aid, uid) {
-  const fav = (await q.isFavorite(uid, aid)) ? "💔 Sevimlidan olib tashlash" : "❤️ Sevimliga qo'shish";
-  const nt = (await q.isNotifying(uid, aid)) ? "🔕 Kuzatuvni o'chirish" : "🔔 Yangi qismlarni kuzatish";
+  const [favorite,notifying]=await Promise.all([q.isFavorite(uid,aid),q.isNotifying(uid,aid)]);
+  const fav = favorite ? "💔 Sevimlidan olib tashlash" : "❤️ Sevimliga qo'shish";
+  const nt = notifying ? "🔕 Kuzatuvni o'chirish" : "🔔 Yangi qismlarni kuzatish";
   return new InlineKeyboard()
     .text("▶️ Davom ettirish", `resume:${aid}`).row()
     .url("📤 Do‘stga ulashish", `https://t.me/share/url?url=${encodeURIComponent(deepLink(`anime_${aid}`))}`).row()
@@ -249,8 +250,7 @@ async function detailKeyboard(aid, uid) {
 async function showAnime(ctx, aid, answer = true) {
   const a = await q.getAnime(aid);
   if (!a) return ctx.callbackQuery ? ctx.answerCallbackQuery({ text: "Anime topilmadi.", show_alert: true }) : ctx.reply("❌ Anime topilmadi.");
-  const { avg, count } = await q.avgRating(aid);
-  const eps = (await q.getEpisodes(aid)).length;
+  const [{avg,count},eps,kb]=await Promise.all([q.avgRating(aid),q.countEpisodes(aid),detailKeyboard(aid,ctx.from.id)]);
   let text = `🎬 <b>${esc(a.title)}</b>\n\n`;
   if (a.genre) text += `🎭 Janr: <b>${esc(a.genre)}</b>\n`;
   if (a.year) text += `📅 Yil: <b>${a.year}</b>\n`;
@@ -263,7 +263,6 @@ async function showAnime(ctx, aid, answer = true) {
     text += `📝 ${esc(d)}\n\n`;
   }
   text += tail;
-  const kb = await detailKeyboard(aid, ctx.from.id);
   if (answer && ctx.callbackQuery) await ctx.answerCallbackQuery();
 
   if (a.poster_file_id) {
@@ -291,8 +290,10 @@ async function sendEpisode(ctx, eid) {
     const reply_markup = episodeNav(await q.getEpisodes(ep.anime_id), ep);
     if(ep.archive_chat_id && ep.archive_message_id) await ctx.api.copyMessage(ctx.chat.id,ep.archive_chat_id,ep.archive_message_id,{caption,parse_mode:'HTML',reply_markup,protect_content:protectContent});
     else await ctx.replyWithVideo(ep.file_id, { caption, reply_markup,protect_content:protectContent });
-    await q.saveProgress(ctx.from.id,ep.anime_id,ep.id);await q.addStat('episode_views');
-    q.check(await q.supabase.from('episode_views').insert({episode_id:ep.id,user_id:ctx.from.id}));
+    await Promise.all([
+      q.saveProgress(ctx.from.id,ep.anime_id,ep.id),q.addStat('episode_views'),
+      (async()=>q.check(await q.supabase.from('episode_views').insert({episode_id:ep.id,user_id:ctx.from.id})))()
+    ]);
     return { ok: true };
   } catch (e) {
     await alertError(bot.api,e);
@@ -318,7 +319,7 @@ bot.command("cancel", async (ctx) => {
 
 bot.command("start", async (ctx) => {
   states.delete(ctx.from.id);
-  await q.saveUser(ctx.from); await q.addStat("starts");
+  await q.addStat("starts");
   if (!(await subscribed(ctx, ctx.from.id))) {
     return ctx.reply(SUB_TEXT, { reply_markup: subKeyboard() });
   }

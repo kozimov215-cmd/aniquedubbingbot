@@ -3,14 +3,17 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import * as q from './db.js';
 import { ADMIN_IDS, POST_CHANNEL } from './config.js';
+import { createCache } from './cache.js';
 import { parseSchedule } from './search.js';
 const db=q.supabase, check=q.check;
 export const archiveChannel=process.env.ARCHIVE_CHANNEL?.trim();
 export const protectContent=process.env.PROTECT_CONTENT==='true';
 const owners=new Set(ADMIN_IDS);
 const escape=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-export async function refreshAdmins(){
-  const rows=check(await db.from('bot_admins').select('*'));
+const adminCache=createCache({ttl:30000,max:1});
+export async function refreshAdmins(force=false){
+  if(force)adminCache.delete('admins');
+  const rows=await adminCache.load('admins',async()=>check(await db.from('bot_admins').select('*')));
   ADMIN_IDS.clear(); for(const id of owners) ADMIN_IDS.add(id);
   for(const r of rows) ADMIN_IDS.add(Number(r.user_id));
 }
@@ -28,29 +31,45 @@ export async function archiveVideo(ctx){
   return {archive_chat_id:archiveChannel,archive_message_id:m.message_id};
 }
 export async function installFeatures(bot,states,{isAdmin,sendEpisode,showAnime,mainMenu}){
-  await refreshAdmins();
-  // Service must run one replica; runner serializes each user's state.
+  await refreshAdmins(true);
+  const stateCache=createCache({ttl:300000,max:5000});
+  const activityCache=createCache({ttl:60000,max:5000});
+  // One replica; sequentialize keeps updates from the same user in order.
   bot.use(async(ctx,next)=>{
     if(!ctx.from || ctx.chat?.type!=='private') return;
-    if(ctx.myChatMember)return next();
-    await refreshAdmins();
+    if(ctx.myChatMember){activityCache.delete(ctx.from.id);return next();}
     const uid=ctx.from.id;
-    const previous=check(await db.from('users').select('user_id').eq('user_id',uid).maybeSingle());
-    await q.saveUser(ctx.from);
     const ref=ctx.msg?.text?.match(/^\/start(?:@\w+)? ref_(\d+)$/);
-    if(!previous && ref && Number(ref[1])!==uid){
-      const inviter=check(await db.from('users').select('user_id').eq('user_id',ref[1]).maybeSingle());
-      if(inviter) check(await db.from('referrals').insert({user_id:uid,referrer_id:Number(ref[1])}));
-    }
     const day=new Date(Date.now()+18000000).toISOString().slice(0,10);
-    check(await db.from('daily_activity').upsert({user_id:uid,day},{onConflict:'user_id,day'}));
-    const saved=check(await db.from('bot_states').select('state').eq('user_id',uid).maybeSingle());
-    if(saved) states.set(uid,saved.state); else states.delete(uid);
+    const touch=async()=>{
+      if(activityCache.get(uid)===day)return;
+      const previous=ref ? check(await db.from('users').select('user_id').eq('user_id',uid).maybeSingle()) : null;
+      await Promise.all([
+        q.saveUser(ctx.from),
+        (async()=>check(await db.from('daily_activity').upsert({user_id:uid,day},{onConflict:'user_id,day'})))()
+      ]);
+      if(ref && !previous && Number(ref[1])!==uid){
+        const inviter=check(await db.from('users').select('user_id').eq('user_id',ref[1]).maybeSingle());
+        if(inviter)check(await db.from('referrals').insert({user_id:uid,referrer_id:Number(ref[1])}));
+      }
+      activityCache.set(uid,day);
+    };
+    const [saved]=await Promise.all([
+      stateCache.load(uid,async()=>check(await db.from('bot_states').select('state').eq('user_id',uid).maybeSingle())?.state??null),
+      refreshAdmins(),touch()
+    ]);
+    if(saved)states.set(uid,structuredClone(saved));else states.delete(uid);
+    const before=JSON.stringify(saved);
     try {await next();} finally {
-      const state=states.get(uid);
-      if(state) check(await db.from('bot_states').upsert({user_id:uid,state,updated_at:new Date().toISOString()}));
-      else check(await db.from('bot_states').delete().eq('user_id',uid));
-      states.delete(uid);
+      const state=states.get(uid)??null;
+      try {
+        if(JSON.stringify(state)!==before){
+          if(state)check(await db.from('bot_states').upsert({user_id:uid,state,updated_at:new Date().toISOString()}));
+          else check(await db.from('bot_states').delete().eq('user_id',uid));
+        }
+        stateCache.set(uid,structuredClone(state));
+      }catch(e){stateCache.delete(uid);throw e;}
+      finally {states.delete(uid);}
     }
   });
   bot.on('my_chat_member',async ctx=>{check(await db.from('users').update({blocked:['kicked','left'].includes(ctx.myChatMember.new_chat_member.status)}).eq('user_id',ctx.from.id));});
@@ -145,7 +164,7 @@ export async function installFeatures(bot,states,{isAdmin,sendEpisode,showAnime,
       if(!/^[+-]\d+$/.test(t))return ctx.reply('+ID yoki -ID kiriting.');
       const id=Number(t.slice(1));if(!Number.isSafeInteger(id)||id<1)return ctx.reply('ID noto‘g‘ri.');
       if(owners.has(id))return ctx.reply('Asosiy adminni faqat ADMIN_IDS orqali o‘zgartirish mumkin.');
-      check(t[0]==='+'?await db.from('bot_admins').upsert({user_id:id}):await db.from('bot_admins').delete().eq('user_id',id));await refreshAdmins();states.delete(ctx.from.id);return ctx.reply('✅ Adminlar yangilandi.');
+      check(t[0]==='+'?await db.from('bot_admins').upsert({user_id:id}):await db.from('bot_admins').delete().eq('user_id',id));await refreshAdmins(true);states.delete(ctx.from.id);return ctx.reply('✅ Adminlar yangilandi.');
     }
     if(st.step==='v3_schedule'){
       if(!['post','broadcast'].includes(t))return ctx.reply('post yoki broadcast yozing.');
