@@ -1,11 +1,25 @@
 BOT_TOKEN=123456789:YOUR_BOT_TOKEN
+# Bosh adminlar (vergul bilan). Boshqa adminlarni bot ichidan qo'shasiz: /admin -> 👮 Adminlar
 ADMIN_IDS=123456789
-# Kanal username'i, masalan: @anique_dubbing (bot kanalda admin bo'lishi kerak)
+# Majburiy obuna kanali, masalan: @anique_dubbing (bot kanalda admin bo'lishi kerak).
+# Qo'shimcha kanallarni bot ichidan qo'shasiz: /admin -> 🔗 Majburiy kanallar
 REQUIRED_CHANNEL=
 CHANNEL_URL=https://t.me/anique_dubbing
 # Avto-post yuboriladigan kanal (@username yoki -100... ID). Bo'sh qoldirsangiz REQUIRED_CHANNEL ishlatiladi.
-# Bot shu kanalda admin bo'lishi va "Xabar yuborish" huquqiga ega bo'lishi kerak.
 POST_CHANNEL=
+# Yopiq arxiv kanal ID si (-100...). Videolar shu yerda saqlanadi. Bot u yerda admin bo'lishi shart.
+ARCHIVE_CHANNEL=
 # Supabase: Project Settings -> API
 SUPABASE_URL=https://xxxxxxxx.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=eyJ...service_role_kaliti
+
+# ---- Ixtiyoriy ----
+# 1 bo'lsa webhook rejimi (Render'da RENDER_EXTERNAL_URL avtomatik olinadi). Bo'sh bo'lsa polling.
+USE_WEBHOOK=
+# WEBHOOK_URL=https://sizning-bot.onrender.com
+# Vaqt zonasi, soat (Toshkent = 5)
+TZ_OFFSET=5
+# Avtomatik zaxira nusxa necha kunda bir (0 = o'chiq)
+BACKUP_DAYS=7
+# Bitta foydalanuvchidan 10 soniyada qabul qilinadigan so'rovlar soni
+RATE_LIMIT=20

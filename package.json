@@ -1,6 +1,6 @@
 {
   "name": "anique-dubbing-bot",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Anique Dubbing Telegram bot (Node.js + Supabase)",
   "type": "module",
   "main": "bot.js",
@@ -9,11 +9,13 @@
   },
   "scripts": {
     "start": "node bot.js",
-    "dev": "node --watch bot.js"
+    "dev": "node --watch bot.js",
+    "test": "node --import ./test/register.mjs --test --test-concurrency=1 --test-timeout=10000 test/unit.test.mjs test/bot.test.mjs"
   },
   "dependencies": {
+    "@grammyjs/auto-retry": "^2.0.2",
+    "@grammyjs/runner": "^2.0.3",
     "@supabase/supabase-js": "^2.118.0",
-    "grammy": "^1.30.0",
-    "pg": "^8.13.0"
+    "grammy": "^1.30.0"
   }
 }
