@@ -1,0 +1,11 @@
+BOT_TOKEN=123456789:YOUR_BOT_TOKEN
+ADMIN_IDS=123456789
+# Kanal username'i, masalan: @anique_dubbing (bot kanalda admin bo'lishi kerak)
+REQUIRED_CHANNEL=
+CHANNEL_URL=https://t.me/anique_dubbing
+# Avto-post yuboriladigan kanal (@username yoki -100... ID). Bo'sh qoldirsangiz REQUIRED_CHANNEL ishlatiladi.
+# Bot shu kanalda admin bo'lishi va "Xabar yuborish" huquqiga ega bo'lishi kerak.
+POST_CHANNEL=
+# Supabase: Project Settings -> API
+SUPABASE_URL=https://xxxxxxxx.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=eyJ...service_role_kaliti
